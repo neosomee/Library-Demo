@@ -9,14 +9,18 @@ import java.util.Objects;
 public class Book {
 
     @Id
-    @GeneratedValue
+    @GeneratedValue(strategy = GenerationType.IDENTITY)  // ✅ Явная стратегия
     private Long id;
+
     private String name;
     private String author;
 
     @ManyToOne
     @JoinColumn(name = "reader_id")
     private Reader reader;
+
+    @OneToOne(mappedBy = "book", cascade = CascadeType.ALL, orphanRemoval = true)
+    private BookCover cover;
 
     public Long getId() {
         return id;

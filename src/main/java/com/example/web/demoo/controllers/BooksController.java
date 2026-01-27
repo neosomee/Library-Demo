@@ -1,11 +1,22 @@
 package com.example.web.demoo.controllers;
 
 import com.example.web.demoo.model.Book;
+import com.example.web.demoo.model.BookCover;
+import com.example.web.demoo.services.BookCoverService;
 import com.example.web.demoo.services.BookService;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collection;
 
 @RestController
@@ -13,9 +24,11 @@ import java.util.Collection;
 public class BooksController {
 
     private final BookService bookService;
+    private final BookCoverService bookCoverService;
 
-    public BooksController(BookService bookService) {
+    public BooksController(BookService bookService, BookCoverService bookCoverService) {
         this.bookService = bookService;
+        this.bookCoverService = bookCoverService;
     }
 
     // GET http://localhost:8080/books/23
@@ -49,9 +62,8 @@ public class BooksController {
 
     // POST http://localhost:8080/books
     @PostMapping
-    public ResponseEntity<Book> createBook(@RequestBody Book book) {
-        Book saved = bookService.createBook(book);
-        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+    public Book createBook(@RequestBody Book book) {
+        return bookService.createBook(book);
     }
 
     // PUT http://localhost:8080/books
@@ -70,4 +82,52 @@ public class BooksController {
         bookService.deleteBook(id);
         return ResponseEntity.ok().build();
     }
+
+    @PostMapping(value = "/{id}/cover", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<String> uploadCover(@PathVariable Long id, @RequestParam MultipartFile cover) throws IOException {
+        if (cover.isEmpty() || cover.getSize() >= 1024 * 300) {
+            return ResponseEntity.badRequest().body("File is empty or too big");
+        }
+
+        bookCoverService.uploadCover(id, cover);
+        return ResponseEntity.ok("Cover uploaded");
+    }
+
+    @GetMapping(value = "/{id}/cover/preview")
+    public ResponseEntity<byte[]> downloadCoverPreview(@PathVariable Long id) {
+        BookCover bookCover = bookCoverService.findBookCover(id);
+        if (bookCover == null || bookCover.getPreview() == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.parseMediaType(bookCover.getMediaType()));
+        headers.setContentLength(bookCover.getPreview().length);
+
+        return ResponseEntity.ok().headers(headers).body(bookCover.getPreview());
+    }
+
+    @GetMapping(value = "/{id}/cover")
+    public void downloadCover(@PathVariable Long id, HttpServletResponse response) throws IOException {
+        BookCover bookCover = bookCoverService.findBookCover(id);
+        if (bookCover == null || bookCover.getFilePath() == null) {
+            response.setStatus(HttpStatus.NOT_FOUND.value());
+            return;
+        }
+
+        Path path = Path.of(bookCover.getFilePath());
+        if (!Files.exists(path)) {
+            response.setStatus(HttpStatus.NOT_FOUND.value());
+            return;
+        }
+
+        try (InputStream is = Files.newInputStream(path);
+             OutputStream os = response.getOutputStream()) {
+            response.setContentType(bookCover.getMediaType());
+            response.setContentLengthLong(bookCover.getFileSize());
+            is.transferTo(os);
+        }
+    }
+
+
 }
