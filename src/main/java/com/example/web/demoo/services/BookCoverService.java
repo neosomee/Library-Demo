@@ -47,7 +47,6 @@ public class BookCoverService {
             is.transferTo(os);
         }
 
-        // ищем обложку по книге, а не по id обложки
         BookCover bookCover = bookCoverRepository.findByBookId(bookId).orElse(new BookCover());
 
         bookCover.setBook(book);
@@ -56,7 +55,7 @@ public class BookCoverService {
         bookCover.setMediaType(file.getContentType());
         bookCover.setPreview(generateImagePreview(filePath));
 
-        bookCoverRepository.save(bookCover);  // при наличии id будет UPDATE, без id — INSERT
+        bookCoverRepository.save(bookCover);
     }
 
     public BookCover findBookCover(Long bookId) {
@@ -69,8 +68,7 @@ public class BookCoverService {
             if (image == null) return new byte[0];
 
             int width = 100;
-            int height = (int) (width * (double) image.getHeight() / image.getWidth());  // ✅ нормальные пропорции
-
+            int height = (int) (width * (double) image.getHeight() / image.getWidth());
             BufferedImage preview = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
             Graphics2D graphics = preview.createGraphics();
             graphics.drawImage(image, 0, 0, width, height, null);
