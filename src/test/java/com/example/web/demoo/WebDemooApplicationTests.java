@@ -13,9 +13,9 @@ import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Optional;
@@ -35,16 +35,16 @@ public class WebDemooApplicationTests {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockBean
+    @MockitoBean
     private BookRepository bookRepository;
 
-    @MockBean
+    @MockitoBean
     private BookCoverRepository bookCoverRepository;
 
-    @SpyBean
+    @MockitoSpyBean
     private BookCoverService bookCoverService;
 
-    @SpyBean
+    @MockitoSpyBean
     private BookService bookService;
 
     @InjectMocks
